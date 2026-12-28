@@ -35,7 +35,7 @@ async function openGift(){
   const response=await fetch('./gift.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
   if(!response.ok)throw Error()
   const reader=response.body.getReader(),blocks=[]
-  bar.max=18566055;bar.value=0;bar.hidden=false
+  bar.max=18567020;bar.value=0;bar.hidden=false
   for(;;){
    const {done,value}=await reader.read()
    if(done)break
