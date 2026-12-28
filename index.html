@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>подарок ♡</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#fff8eb,#ffdde1 65%,#f8bccb);color:#89304e;text-align:center;font:16px/1.6 system-ui}
+main{max-width:400px;padding:24px}h1{font:normal clamp(30px,7vw,44px) Georgia,serif;margin:26px 0 8px}p{margin:12px auto;color:#74364b}
+svg{width:136px;filter:drop-shadow(0 10px 8px #8e304222);transform:rotate(-6deg)}
+progress{width:76%;height:9px;accent-color:#ba3e67}
+button{cursor:pointer;border:none;border-radius:32px;background:#a33257;color:white;font:inherit;padding:10px 20px}
+</style></head>
+<body><main>
+<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="4" y="12" width="152" height="94" rx="9" stroke="#c9627d" stroke-width="2" fill="#ffb5c7"/><path d="M7 101L80 50 153 101M6 17L80 72 154 17" stroke="#d47189" stroke-width="2" fill="#ffdbdf"/><path d="M80 79Q49 59 66 51Q74 48 80 57Q88 46 96 53Q110 63 80 79" fill="#b82c54"/></svg>
+<h1 id="heading">кое-что для тебя</h1>
+<p id="status" role="status">открываю подарок…</p>
+<progress hidden></progress><button hidden>попробовать ещё раз</button>
+<noscript>включи javascript в браузере</noscript></main>
+<script>
+const label=document.querySelector('#status'),bar=document.querySelector('progress'),retry=document.querySelector('button')
+function error(text){
+ document.querySelector('#heading').textContent='подарок под замочком'
+ label.textContent=text;bar.hidden=true;retry.hidden=false
+}
+retry.onclick=()=>location.reload()
+async function openGift(){
+ const match=/^#([a-zA-Z0-9_-]{43})(?:\/[a-z]+)?$/.exec(location.hash)
+ if(!match)return error('открой полную ссылку из сообщения, включая всё после знака #')
+ if(!globalThis.crypto?.subtle||!window.DecompressionStream)return error('открой ссылку в обновлённом safari, chrome, firefox или edge')
+ let stage=0
+ try{
+  const raw=atob(match[1].replace(/-/g,'+').replace(/_/g,'/')+'=')
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(raw,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+  const response=await fetch('./gift.bin',{credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!response.ok)throw Error()
+  const reader=response.body.getReader(),blocks=[]
+  bar.max=18566055;bar.value=0;bar.hidden=false
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   blocks.push(value);bar.value+=value.length
+   label.textContent='собираю воспоминания… '+Math.floor(100*bar.value/bar.max)+' %'
+  }
+  const bytes=new Uint8Array(await new Blob(blocks).arrayBuffer())
+  if(bytes.length!==bar.max)throw Error()
+  label.textContent='развязываю бантик…'
+  stage=1
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.subarray(12))
+  stage=2
+  const page=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+  document.open();document.write(page);document.close()
+ }catch{
+  error(stage===1?'проверь, что ссылка скопирована целиком':'не получилось загрузить подарок. проверь интернет и попробуй ещё раз')
+ }
+}
+window.onhashchange=()=>location.reload()
+openGift()
+</script></body></html>
